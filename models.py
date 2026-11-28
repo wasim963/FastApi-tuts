@@ -1,9 +1,10 @@
-from pydantic import BaseModel
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from .database import Base
 
-class User(BaseModel):
+
+class User(Base):
     """A user of the application."""
 
     __tablename__ = "users"
@@ -18,7 +19,7 @@ class User(BaseModel):
 
 
 
-class Post(BaseModel):
+class Post(Base):
     """A post in the application."""
 
     __tablename__ = "posts"

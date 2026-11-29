@@ -11,3 +11,16 @@ class User(BaseModel):  # what the server sends to the client when returning use
     id: int
     name: str
     email: str
+
+class PostCreate(BaseModel):  # what the client sends to the server when creating a new post
+    title: str
+    content: str
+    author_id: int
+
+class Post(BaseModel):  # what the server sends to the client when returning post data
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    content: str
+    author_id: int

@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+
+from ..dependencies import pagination
 from ..database import get_db
 from ..models import User as UserModel
 from ..schemas import User, UserCreate
@@ -8,9 +10,10 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 @router.get("/", response_model=list[User])
 async def get_users(
+    page: dict = Depends(pagination),
     db: Session = Depends(get_db)
 ):
-    return db.query(UserModel).all()
+    return db.query(UserModel).offset(page["skip"]).limit(page["limit"]).all()
 
 @router.get("/{user_id}", response_model=User)
 async def get_user(

@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+
+from ..dependencies import pagination
 from ..database import get_db
 from ..models import Post as PostModel, User as UserModel
 from ..schemas import Post, PostCreate
@@ -8,9 +10,10 @@ router = APIRouter(prefix="/posts", tags=["posts"])
 
 @router.get("/", response_model=list[Post])
 async def get_posts(
+    page: dict = Depends(pagination),
     db: Session = Depends(get_db)
 ):
-    return db.query(PostModel).all()
+    return db.query(PostModel).offset(page["skip"]).limit(page["limit"]).all()
 
 @router.get("/{post_id}", response_model=Post)
 async def get_post(

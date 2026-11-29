@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from ..dependencies import pagination
+from ..dependencies import get_post_404, pagination
 from ..database import get_db
 from ..models import Post as PostModel, User as UserModel
-from ..schemas import Post, PostCreate
+from ..schemas import Post, PostCreate, PostPatch, PostUpdate
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
@@ -16,14 +16,8 @@ async def get_posts(
     return db.query(PostModel).offset(page["skip"]).limit(page["limit"]).all()
 
 @router.get("/{post_id}", response_model=Post)
-async def get_post(
-    post_id: int,
-    db: Session = Depends(get_db)
-):
-    post = db.query(PostModel).filter(PostModel.id == post_id).first()
-    if not post:
-        raise HTTPException(status_code=404, detail="Post not found")
-    return db.query(PostModel).filter(PostModel.id == post_id).first()  
+async def get_post(post: PostModel = Depends(get_post_404)):
+    return post
 
 @router.post("/", response_model=Post)
 async def create_post(
@@ -41,34 +35,42 @@ async def create_post(
 
 @router.put("/{post_id}", response_model=Post)
 async def update_post(
-    post_id: int,
-    post: PostCreate,
+    data: PostUpdate,
+    post: PostModel = Depends(get_post_404),
     db: Session = Depends(get_db)
 ):
-    db_post = db.query(PostModel).filter(PostModel.id == post_id).first()
-    if not db_post:
-        raise HTTPException(status_code=404, detail="Post not found")
-    author = db.query(UserModel).filter(UserModel.id == post.author_id).first()
-    if not author:
-        raise HTTPException(status_code=400, detail="Only the author of the post can update it")
-    db_post.title = post.title
-    db_post.content = post.content
-    db_post.author_id = post.author_id
+    for field, value in data.model_dump().items():
+        setattr(post, field, value)
     db.commit()
-    db.refresh(db_post)
-    return db_post  
+    db.refresh(post)
+    return post
+
+@router.patch("/{post_id}", response_model=Post)
+async def partially_update_post(
+    data: PostPatch,
+    post: PostModel = Depends(get_post_404),
+    db: Session = Depends(get_db)
+):
+    update_data = data.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        if value is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{field} cannot be null"
+            )
+
+    for field, value in update_data.items():
+        setattr(post, field, value)
+    db.commit()
+    db.refresh(post)
+    return post
 
 @router.delete("/{post_id}", response_model=Post)
 async def delete_post(
-    post_id: int,
+    post: PostModel = Depends(get_post_404),
     db: Session = Depends(get_db)
 ):
-    db_post = db.query(PostModel).filter(PostModel.id == post_id).first()
-    if not db_post:
-        raise HTTPException(status_code=404, detail="Post not found")
-    author = db.query(UserModel).filter(UserModel.id == db_post.author_id).first()
-    if not author:
-        raise HTTPException(status_code=400, detail="Only the author of the post can delete it")
-    db.delete(db_post)
+    db.delete(post)
     db.commit()
-    return db_post
+    return post

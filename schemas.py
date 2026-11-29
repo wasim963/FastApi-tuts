@@ -17,6 +17,14 @@ class PostCreate(BaseModel):  # what the client sends to the server when creatin
     content: str
     author_id: int
 
+class PostUpdate(BaseModel):
+    title: str
+    content: str
+
+class PostPatch(BaseModel):
+    title: str | None = None
+    content: str | None = None
+
 class Post(BaseModel):  # what the server sends to the client when returning post data
     model_config = ConfigDict(from_attributes=True)
 

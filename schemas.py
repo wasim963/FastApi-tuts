@@ -32,3 +32,7 @@ class Post(BaseModel):  # what the server sends to the client when returning pos
     title: str
     content: str
     author_id: int
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str

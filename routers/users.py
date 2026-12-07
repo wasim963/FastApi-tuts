@@ -5,6 +5,7 @@ from ..dependencies import get_user_or_404, pagination
 from ..database import get_db
 from ..models import User as UserModel
 from ..schemas import User, UserCreate
+from ..security import hash_password
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -26,7 +27,8 @@ async def create_user(
     user: UserCreate,
     db: Session = Depends(get_db)
 ):
-    db_user =  UserModel(name=user.name, email=user.email)
+    hashed_password = hash_password(user.password)  # In a real application, you should hash the password before storing it
+    db_user =  UserModel(name=user.name, email=user.email, password=hashed_password)
     db.add(db_user)
     db.commit()
     db.refresh(db_user)

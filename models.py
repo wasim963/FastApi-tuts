@@ -13,6 +13,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(50))
     email: Mapped[str] = mapped_column(String(100), unique=True)
     is_active: Mapped[bool] = mapped_column(default=True)
+    password: Mapped[str] = mapped_column(String(128))  # hashed password
 
     # relationship to Post model
     posts: Mapped[list["Post"]] = relationship("Post", back_populates="author", cascade="all, delete-orphan")

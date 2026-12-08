@@ -11,6 +11,7 @@ class User(BaseModel):  # what the server sends to the client when returning use
     id: int
     name: str
     email: str
+    created_at: str
 
 class PostCreate(BaseModel):  # what the client sends to the server when creating a new post
     title: str
@@ -31,6 +32,8 @@ class Post(BaseModel):  # what the server sends to the client when returning pos
     title: str
     content: str
     author_id: int
+    author: User
+    created_at: str
 
 class Token(BaseModel):
     access_token: str

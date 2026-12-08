@@ -5,15 +5,18 @@ from ..dependencies import get_current_user, get_post_or_404, pagination, get_ow
 from ..database import get_db
 from ..models import Post as PostModel, User as UserModel
 from ..schemas import Post, PostCreate, PostPatch, PostUpdate
+from ..crud import posts as crud
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
 @router.get("/", response_model=list[Post])
 async def get_posts(
+    author_id: int | None = None,
+    search: str | None = None,
     page: dict = Depends(pagination),
     db: Session = Depends(get_db)
 ):
-    return db.query(PostModel).offset(page["skip"]).limit(page["limit"]).all()
+    return crud.get_posts_list(db, author_id=author_id, search=search, skip=page["skip"], limit=page["limit"])
 
 @router.get("/me", response_model=list[Post])
 async def get_my_posts(
@@ -21,7 +24,7 @@ async def get_my_posts(
     page: dict = Depends(pagination),
     db: Session = Depends(get_db)
 ):
-    return db.query(PostModel).filter(PostModel.author_id == current_user.id).offset(page["skip"]).limit(page["limit"]).all()
+    return crud.get_posts_list(db, author_id=current_user.id, search=None, skip=page["skip"], limit=page["limit"])
 
 @router.get("/{post_id}", response_model=Post)
 async def get_post(post: PostModel = Depends(get_post_or_404)):
@@ -29,18 +32,14 @@ async def get_post(post: PostModel = Depends(get_post_or_404)):
 
 @router.post("/", response_model=Post)
 async def create_post(
-    post: PostCreate,
+    data: PostCreate,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     author_id = current_user.id
     if not author_id:
         raise HTTPException(status_code=400, detail="Author not found")
-    db_post =  PostModel(title=post.title, content=post.content, author_id=author_id)
-    db.add(db_post)
-    db.commit()
-    db.refresh(db_post)
-    return db_post
+    return crud.create_post(db, data=data, author_id=author_id)
 
 @router.put("/{post_id}", response_model=Post)
 async def update_post(
@@ -48,11 +47,7 @@ async def update_post(
     post: PostModel = Depends(get_own_post_or_403),
     db: Session = Depends(get_db)
 ):
-    for field, value in data.model_dump().items():
-        setattr(post, field, value)
-    db.commit()
-    db.refresh(post)
-    return post
+    return crud.update_post(db, post=post, data=data.model_dump())
 
 @router.patch("/{post_id}", response_model=Post)
 async def partially_update_post(
@@ -60,26 +55,12 @@ async def partially_update_post(
     post: PostModel = Depends(get_own_post_or_403),
     db: Session = Depends(get_db)
 ):
-    update_data = data.model_dump(exclude_unset=True)
-
-    for field, value in update_data.items():
-        if value is None:
-            raise HTTPException(
-                status_code=422,
-                detail=f"{field} cannot be null"
-            )
-
-    for field, value in update_data.items():
-        setattr(post, field, value)
-    db.commit()
-    db.refresh(post)
-    return post
+    return crud.update_post(db, post=post, data=data.model_dump(exclude_unset=True))
 
 @router.delete("/{post_id}", response_model=Post)
 async def delete_post(
     post: PostModel = Depends(get_own_post_or_403),
     db: Session = Depends(get_db)
 ):
-    db.delete(post)
-    db.commit()
+    crud.delete_post(db, post=post)
     return post

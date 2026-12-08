@@ -15,6 +15,14 @@ async def get_posts(
 ):
     return db.query(PostModel).offset(page["skip"]).limit(page["limit"]).all()
 
+@router.get("/me", response_model=list[Post])
+async def get_my_posts(
+    current_user: UserModel = Depends(get_current_user),
+    page: dict = Depends(pagination),
+    db: Session = Depends(get_db)
+):
+    return db.query(PostModel).filter(PostModel.author_id == current_user.id).offset(page["skip"]).limit(page["limit"]).all()
+
 @router.get("/{post_id}", response_model=Post)
 async def get_post(post: PostModel = Depends(get_post_or_404)):
     return post

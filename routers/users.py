@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from ..dependencies import get_user_or_404, pagination
+from ..dependencies import get_current_user, get_user_or_404, pagination
 from ..database import get_db
-from ..models import User as UserModel
-from ..schemas import User, UserCreate
+from ..models import User as UserModel, Post as PostModel
+from ..schemas import Post, User, UserCreate
 from ..security import hash_password
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -16,9 +16,25 @@ async def get_users(
 ):
     return db.query(UserModel).offset(page["skip"]).limit(page["limit"]).all()
 
+# get current user info
+@router.get("/me", response_model=User)
+async def get_current_user_info(
+    current_user: UserModel = Depends(get_current_user)
+):
+    return current_user
+
+# get posts of a specific user 
+@router.get("/{user_id}/posts", response_model=list[Post])
+async def get_user_posts(
+    user: UserModel = Depends(get_user_or_404),
+    page: dict = Depends(pagination),
+    db: Session = Depends(get_db)
+):
+    return db.query(PostModel).filter(PostModel.author_id == user.id).offset(page["skip"]).limit(page["limit"]).all()
+
 @router.get("/{user_id}", response_model=User)
 async def get_user(
-    user: UserModel = Depends(get_user_or_404)
+    user: UserModel = Depends(get_user_or_404)  
 ):
     return user
 

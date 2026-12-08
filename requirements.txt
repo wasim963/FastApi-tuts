@@ -1,6 +1,7 @@
-fastapi[standard]==0.165.0
-pydantic==2.14.4
-sqlalchemy==2.1.9
+fastapi[standard]
+pydantic
+pydantic_settings
+sqlalchemy
 pyjwt
 pwdlib[argon2]
-python-dotenv
+httpx

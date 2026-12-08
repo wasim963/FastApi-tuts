@@ -1,18 +1,17 @@
-import os
-import secrets
 from datetime import datetime, timedelta, timezone
-
 import jwt
 from pwdlib import PasswordHash
-from dotenv import load_dotenv
 
-load_dotenv()
+from .config import get_settings
 
-SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_urlsafe(32)
+settings = get_settings()
+
+SECRET_KEY = settings.secret_key
+ALGORITHM = settings.algorithm
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
+
 if len(SECRET_KEY.encode("utf-8")) < 32:
     raise ValueError("SECRET_KEY must be at least 32 bytes long")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 password_hasher = PasswordHash.recommended()
 

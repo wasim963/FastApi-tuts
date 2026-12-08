@@ -15,7 +15,7 @@ async def get_users(
     page: dict = Depends(pagination),
     db: Session = Depends(get_db)
 ):
-    return crud.get_users_list(db, user=None, search=None, skip=page["skip"], limit=page["limit"])
+    return crud.get_users_list(db, search=None, skip=page["skip"], limit=page["limit"])
 
 # get current user info
 @router.get("/me", response_model=User)
